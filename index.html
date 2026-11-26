@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Програмне забезпечення: Інтерактивний посібник (7 клас)</title>
+    <!-- Підключення Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Підключення шрифту Inter та Fira Code -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@500&display=swap" rel="stylesheet">
+    <!-- Підключення html2pdf.js для генерації PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Іконки Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.35s ease-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-hover {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px -8px rgba(79, 70, 229, 0.15);
+        }
+        /* Стилі для друку / PDF */
+        #pdf-report-template {
+            background: white;
+            color: #0f172a;
+        }
+        /* Приховування скролбару в мобільному меню */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Повідомлення (заміна alert) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Верхня панель навігації -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('home')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                    <i data-lucide="cpu" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">Світ Програмного Забезпечення</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Інформатика • 7 клас • Інтерактивний модуль</p>
+                </div>
+            </div>
+
+            <!-- Прогрес учня -->
+            <div class="flex items-center gap-3">
+                <div class="text-right hidden md:block">
+                    <div class="text-xs font-medium text-slate-500">Загальний прогрес</div>
+                    <div class="text-sm font-bold text-indigo-600" id="header-progress-text">0% виконано</div>
+                </div>
+                <div class="w-24 sm:w-32 h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                    <div id="header-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Головне меню (Адаптивна навігація) -->
+        <nav class="max-w-6xl mx-auto px-2 sm:px-4 overflow-x-auto no-scrollbar border-t border-slate-100">
+            <div class="flex space-x-1 py-2 min-w-max" id="main-nav">
+                <button onclick="switchTab('home')" data-tab="home" class="nav-btn active flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all bg-indigo-50 text-indigo-700">
+                    <i data-lucide="home" class="w-4 h-4"></i> Головна
+                </button>
+                <button onclick="switchTab('theory')" data-tab="theory" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-all">
+                    <i data-lucide="book-open" class="w-4 h-4"></i> Теорія та Словник
+                </button>
+                <button onclick="switchTab('practice')" data-tab="practice" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-all">
+                    <i data-lucide="layers" class="w-4 h-4"></i> Практикум
+                    <span id="badge-practice" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span>
+                </button>
+                <button onclick="switchTab('game')" data-tab="game" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-all">
+                    <i data-lucide="gamepad-2" class="w-4 h-4"></i> Гра «Живий ПК»
+                    <span id="badge-game" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span>
+                </button>
+                <button onclick="switchTab('test')" data-tab="test" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-all">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i> Тест
+                    <span id="badge-test" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span>
+                </button>
+                <button onclick="switchTab('report')" data-tab="report" class="nav-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-all">
+                    <i data-lucide="file-down" class="w-4 h-4"></i> Звіт та PDF
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Основний контент -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ================= ВКЛАДКА 1: ГОЛОВНА ================= -->
+        <section id="tab-home" class="tab-content active">
+            <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-800 rounded-3xl p-6 sm:p-10 text-white shadow-xl shadow-indigo-200/50 mb-8 relative overflow-hidden">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-indigo-100 text-xs font-semibold mb-4 backdrop-blur-sm">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Інтерактивний урок • 7 клас
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold mb-4 leading-tight">
+                        Програмне забезпечення: операційна система, утиліти та драйвери
+                    </h2>
+                    <p class="text-indigo-100 text-sm sm:text-base mb-6 leading-relaxed">
+                        Дізнайся, як «залізо» комп'ютера оживає завдяки програмам, хто керує пам'яттю, навіщо потрібні «перекладачі»-драйвери та як захистити систему утилітами.
+                    </p>
+                    
+                    <!-- Поле для введення імені учня -->
+                    <div class="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20 mb-6">
+                        <label for="student-name-input" class="block text-xs font-semibold uppercase tracking-wider text-indigo-200 mb-2">
+                            Представся перед початком (потрібно для PDF-звіту в Класрум):
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <input type="text" id="student-name-input" placeholder="Прізвище та ім'я (наприклад: Коваленко Максим)" 
+                                class="flex-grow px-4 py-2.5 rounded-xl bg-white text-slate-900 placeholder-slate-400 font-medium focus:outline-none focus:ring-2 focus:ring-amber-400"
+                                oninput="saveStudentInfo()">
+                            <input type="text" id="student-class-input" value="7 клас" placeholder="Клас" 
+                                class="sm:w-28 px-4 py-2.5 rounded-xl bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-400"
+                                oninput="saveStudentInfo()">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="switchTab('theory')" class="px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm sm:text-base transition-all shadow-lg shadow-amber-500/30 flex items-center gap-2">
+                            Почати навчання <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="switchTab('game')" class="px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm sm:text-base transition-all flex items-center gap-2">
+                            <i data-lucide="play" class="w-4 h-4"></i> Одразу до гри
+                        </button>
+                    </div>
+                </div>
+                <!-- Декоративні елементи -->
+                <div class="hidden lg:flex absolute right-10 top-1/2 -translate-y-1/2 w-64 h-64 rounded-full bg-white/10 items-center justify-center">
+                    <i data-lucide="layers" class="w-32 h-32 text-white/30"></i>
+                </div>
+            </div>
+
+            <!-- Картки маршруту навчання -->
+            <h3 class="text-lg font-bold text-slate-800 mb-4">Твій маршрут уроку:</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div onclick="switchTab('theory')" class="bg-white p-5 rounded-2xl border border-slate-200 card-hover cursor-pointer">
+                    <div class="w-11 h-11 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3">
+                        <i data-lucide="book-open" class="w-6 h-6"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-900 mb-1">1. Словник та Схема</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Інтерактивна піраміда ПЗ та систематизований словник термінів.</p>
+                </div>
+
+                <div onclick="switchTab('practice')" class="bg-white p-5 rounded-2xl border border-slate-200 card-hover cursor-pointer">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3">
+                        <i data-lucide="shapes" class="w-6 h-6"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-900 mb-1">2. Практикум</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Розподіли програми за категоріями та знайди відповідні утиліти.</p>
+                </div>
+
+                <div onclick="switchTab('game')" class="bg-white p-5 rounded-2xl border border-slate-200 card-hover cursor-pointer">
+                    <div class="w-11 h-11 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center mb-3">
+                        <i data-lucide="gamepad-2" class="w-6 h-6"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-900 mb-1">3. Гра «Живий ПК»</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Побудуй правильний ланцюжок передачі команд від користувача до заліза.</p>
+                </div>
+
+                <div onclick="switchTab('test')" class="bg-white p-5 rounded-2xl border border-slate-200 card-hover cursor-pointer">
+                    <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-3">
+                        <i data-lucide="award" class="w-6 h-6"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-900 mb-1">4. Тест і PDF-звіт</h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">Перевір знання, заповни саморефлексію та завантаж PDF для Класруму.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ВКЛАДКА 2: ТЕОРІЯ ТА СЛОВНИК ================= -->
+        <section id="tab-theory" class="tab-content">
+            <div class="mb-6">
+                <h2 class="text-2xl font-extrabold text-slate-900">Інтерактивна теорія та термінологічний словник</h2>
+                <p class="text-slate-600 text-sm mt-1">Натискай на рівні архітектури комп'ютера або шукай потрібний термін у словнику.</p>
+            </div>
+
+            <!-- Інтерактивна схема рівнів взаємодії -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 mb-8 shadow-sm">
+                <h3 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i data-lucide="git-merge" class="w-5 h-5 text-indigo-600"></i> Інтерактивна схема: Як спілкуються програми та «залізо»
+                </h3>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- Кнопки рівнів -->
+                    <div class="lg:col-span-6 flex flex-col gap-2.5">
+                        <button onclick="showLayerInfo(0)" class="layer-btn active text-left p-3.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50 transition-all flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-lg bg-indigo-600 text-white font-bold flex items-center justify-center text-sm">1</span>
+                                <div>
+                                    <div class="font-bold text-slate-900 text-sm">Користувач</div>
+                                    <div class="text-xs text-slate-500">Людина, яка ставить завдання</div>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-indigo-600"></i>
+                        </button>
+
+                        <button onclick="showLayerInfo(1)" class="layer-btn text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-emerald-400 bg-white transition-all flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-lg bg-emerald-500 text-white font-bold flex items-center justify-center text-sm">2</span>
+                                <div>
+                                    <div class="font-bold text-slate-900 text-sm">Прикладне ПЗ та Системи програмування</div>
+                                    <div class="text-xs text-slate-500">Word, Paint, Браузер, Scratch, Python</div>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+                        </button>
+
+                        <button onclick="showLayerInfo(2)" class="layer-btn text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-amber-400 bg-white transition-all flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-lg bg-amber-500 text-white font-bold flex items-center justify-center text-sm">3</span>
+                                <div>
+                                    <div class="font-bold text-slate-900 text-sm">Системне ПЗ: Операційна система та Утиліти</div>
+                                    <div class="text-xs text-slate-500">Windows, Linux, Антивірус, Архіватор</div>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+                        </button>
+
+                        <button onclick="showLayerInfo(3)" class="layer-btn text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-purple-400 bg-white transition-all flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-lg bg-purple-600 text-white font-bold flex items-center justify-center text-sm">4</span>
+                                <div>
+                                    <div class="font-bold text-slate-900 text-sm">Системне ПЗ: Драйвери</div>
+                                    <div class="text-xs text-slate-500">«Перекладачі» між ОС та пристроями</div>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+                        </button>
+
+                        <button onclick="showLayerInfo(4)" class="layer-btn text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-slate-500 bg-white transition-all flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-lg bg-slate-700 text-white font-bold flex items-center justify-center text-sm">5</span>
+                                <div>
+                                    <div class="font-bold text-slate-900 text-sm">Апаратне забезпечення («Залізо»)</div>
+                                    <div class="text-xs text-slate-500">Процесор, пам'ять, принтер, монітор</div>
+                                </div>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+                        </button>
+                    </div>
+
+                    <!-- Панель деталей рівня -->
+                    <div id="layer-detail-box" class="lg:col-span-6 bg-slate-50 rounded-2xl p-6 border border-slate-200 min-h-[260px] flex flex-col justify-between">
+                        <!-- Заповнюється через JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Термінологічний словник -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900">Термінологічний словник</h3>
+                        <p class="text-xs text-slate-500">Систематизований довідник термінів теми</p>
+                    </div>
+                    <div class="relative w-full sm:w-72">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="glossary-search" oninput="filterGlossary()" placeholder="Пошук терміна..." 
+                            class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Фільтри категорій словника -->
+                <div class="flex flex-wrap gap-2 mb-6" id="glossary-filters">
+                    <button onclick="setGlossaryCat('all')" class="g-filter-btn active px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Усі категорії</button>
+                    <button onclick="setGlossaryCat('general')" class="g-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">1. Загальні поняття</button>
+                    <button onclick="setGlossaryCat('system')" class="g-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">2. Системне ПЗ (ОС, Драйвери, Утиліти)</button>
+                    <button onclick="setGlossaryCat('app')" class="g-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">3. Прикладне ПЗ</button>
+                    <button onclick="setGlossaryCat('dev')" class="g-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">4. Системи програмування</button>
+                </div>
+
+                <!-- Список термінів -->
+                <div id="glossary-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Заповнюється через JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ВКЛАДКА 3: ПРАКТИЧНІ ЗАВДАННЯ ================= -->
+        <section id="tab-practice" class="tab-content">
+            <div class="mb-6">
+                <h2 class="text-2xl font-extrabold text-slate-900">Практикум: Класифікація та Ситуації</h2>
+                <p class="text-slate-600 text-sm mt-1">Виконай два інтерактивні завдання, щоб закріпити розуміння видів ПЗ.</p>
+            </div>
+
+            <!-- Завдання 1: Класифікація програм -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 mb-8 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 class="font-bold text-lg text-slate-900">Завдання 1. Розподіли приклади за групами ПЗ</h3>
+                    <span class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700" id="task1-score-badge">Виконано: 0 / 8</span>
+                </div>
+                <p class="text-sm text-slate-600 mb-4">Обери картку програми нижче, а потім натисни на правильну категорію, до якої вона належить.</p>
+
+                <!-- Банк нерозподілених карток -->
+                <div id="task1-pool" class="flex flex-wrap gap-2.5 p-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300 min-h-[76px] mb-6">
+                    <!-- Генерується JS -->
+                </div>
+
+                <!-- 3 Кошики категорій -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div onclick="placeInBucket('system')" class="bucket-zone p-4 rounded-2xl border-2 border-amber-200 bg-amber-50/40 hover:bg-amber-50 cursor-pointer transition-all min-h-[160px]">
+                        <div class="font-bold text-amber-900 text-sm mb-1 flex items-center gap-2">
+                            <i data-lucide="settings" class="w-4 h-4 text-amber-600"></i> Системне ПЗ
+                        </div>
+                        <p class="text-xs text-amber-700/80 mb-3">ОС, драйвери та утиліти</p>
+                        <div id="bucket-system" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <div onclick="placeInBucket('app')" class="bucket-zone p-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50 cursor-pointer transition-all min-h-[160px]">
+                        <div class="font-bold text-emerald-900 text-sm mb-1 flex items-center gap-2">
+                            <i data-lucide="layout-grid" class="w-4 h-4 text-emerald-600"></i> Прикладне ПЗ
+                        </div>
+                        <p class="text-xs text-emerald-700/80 mb-3">Програми для завдань користувача</p>
+                        <div id="bucket-app" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <div onclick="placeInBucket('dev')" class="bucket-zone p-4 rounded-2xl border-2 border-purple-200 bg-purple-50/40 hover:bg-purple-50 cursor-pointer transition-all min-h-[160px]">
+                        <div class="font-bold text-purple-900 text-sm mb-1 flex items-center gap-2">
+                            <i data-lucide="code-2" class="w-4 h-4 text-purple-600"></i> Системи програмування
+                        </div>
+                        <p class="text-xs text-purple-700/80 mb-3">Середовища для створення програм</p>
+                        <div id="bucket-dev" class="flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+                
+                <div class="mt-4 flex justify-end">
+                    <button onclick="resetTask1()" class="text-xs font-semibold text-slate-500 hover:text-indigo-600 flex items-center gap-1">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Скинути завдання 1
+                    </button>
+                </div>
+            </div>
+
+            <!-- Завдання 2: Підбір утиліти або драйвера під ситуацію -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 class="font-bold text-lg text-slate-900">Завдання 2. Системний адміністратор (Виріши проблему)</h3>
+                    <span class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700" id="task2-score-badge">Вирішено: 0 / 4</span>
+                </div>
+                <p class="text-sm text-slate-600 mb-5">Прочитай життєву ситуацію та обери потрібну системну програму.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="task2-container">
+                    <!-- Генерується JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ВКЛАДКА 4: НАВЧАЛЬНА ГРА «ЖИВИЙ ПК» ================= -->
+        <section id="tab-game" class="tab-content">
+            <div class="bg-gradient-to-r from-slate-900 to-indigo-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl mb-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5 mb-6">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Симулятор ієрархії ПЗ</span>
+                        <h2 class="text-2xl font-extrabold mt-1">Гра «Живий комп'ютер»</h2>
+                        <p class="text-slate-300 text-sm mt-1">Побудуй правильний ланцюжок передачі команд! Пам'ятай: перескакувати через рівні заборонено!</p>
+                    </div>
+                    <div class="flex items-center gap-4 bg-white/10 px-4 py-2.5 rounded-2xl">
+                        <div>
+                            <div class="text-xs text-slate-300">Рівень</div>
+                            <div class="font-bold text-lg text-white"><span id="game-level-num">1</span> / 3</div>
+                        </div>
+                        <div class="h-8 w-px bg-white/20"></div>
+                        <div>
+                            <div class="text-xs text-slate-300">Бали гри</div>
+                            <div class="font-bold text-lg text-amber-400" id="game-score">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Завдання від Користувача -->
+                <div class="bg-indigo-900/60 border border-indigo-400/30 rounded-2xl p-4 sm:p-5 mb-6 flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-400 text-slate-900 flex items-center justify-center shrink-0 font-bold">
+                        <i data-lucide="user" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-indigo-300 uppercase">Завдання від Користувача:</div>
+                        <div class="text-base sm:text-lg font-bold text-white mt-0.5" id="game-mission-text">
+                            Завантаження місії...
+                        </div>
+                        <div class="text-xs text-indigo-200 mt-1" id="game-mission-hint"></div>
+                    </div>
+                </div>
+
+                <!-- Ланцюжок, який збирає учень -->
+                <div class="mb-6">
+                    <div class="text-xs font-semibold text-slate-300 uppercase mb-2.5">Твій ланцюжок виконання (натискай на модулі нижче по черзі):</div>
+                    <div id="game-chain-slots" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        <!-- 5 слотів генеруються JS -->
+                    </div>
+                </div>
+
+                <!-- Доступні модулі (кнопки) -->
+                <div class="mb-6">
+                    <div class="text-xs font-semibold text-slate-300 uppercase mb-2.5">Доступні компоненти комп'ютера:</div>
+                    <div id="game-modules-pool" class="flex flex-wrap gap-2.5">
+                        <!-- Модулі генеруються JS -->
+                    </div>
+                </div>
+
+                <!-- Кнопки керування грою -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10">
+                    <button onclick="clearGameChain()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-semibold transition-all flex items-center gap-2">
+                        <i data-lucide="eraser" class="w-4 h-4"></i> Очистити ланцюжок
+                    </button>
+                    <button onclick="checkGameChain()" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-2">
+                        <i data-lucide="play-circle" class="w-4 h-4"></i> Запустити процес!
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ВКЛАДКА 5: ТЕСТ ДЛЯ САМОПЕРЕВІРКИ ================= -->
+        <section id="tab-test" class="tab-content">
+            <div class="max-w-3xl mx-auto">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-extrabold text-slate-900">Підсумковий тест для самоперевірки</h2>
+                    <p class="text-slate-600 text-sm mt-1">8 запитань за матеріалами словника та гри. Після завершення результат автоматично потрапить у твій PDF-звіт.</p>
+                </div>
+
+                <div id="quiz-container" class="space-y-5">
+                    <!-- Питання тесту генеруються через JS -->
+                </div>
+
+                <div class="mt-8 bg-white p-6 rounded-3xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+                    <div>
+                        <div class="text-sm text-slate-500">Твій результат тестування:</div>
+                        <div class="text-2xl font-extrabold text-indigo-600" id="quiz-result-display">Ще не перевірено</div>
+                    </div>
+                    <div class="flex gap-3 w-full sm:w-auto">
+                        <button onclick="submitQuiz()" class="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition-all shadow-md">
+                            Перевірити відповіді
+                        </button>
+                        <button onclick="switchTab('report')" id="go-to-report-btn" class="hidden flex-1 sm:flex-initial px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-all">
+                            До звіту PDF →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ВКЛАДКА 6: ЗВІТ УЧНЯ, РЕФЛЕКСІЯ ТА PDF ================= -->
+        <section id="tab-report" class="tab-content">
+            <div class="max-w-4xl mx-auto">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-extrabold text-slate-900">Саморефлексія та підсумковий звіт учня</h2>
+                    <p class="text-slate-600 text-sm mt-1">Заповни рефлексію, перевір свої дані та завантаж готовий PDF-файл, щоб прикріпити його до завдання у Google Клас.</p>
+                </div>
+
+                <!-- Блок саморефлексії -->
+                <div class="bg-white rounded-3xl border border-slate-200 p-6 mb-6 shadow-sm">
+                    <h3 class="font-bold text-lg text-slate-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="message-square-heart" class="w-5 h-5 text-indigo-600"></i> Крок 1. Твоя саморефлексія
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Прізвище та ім'я учня *</label>
+                            <input type="text" id="report-name-input" oninput="syncNameFromReport()" placeholder="Введи прізвище та ім'я" 
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Клас</label>
+                            <input type="text" id="report-class-input" oninput="syncNameFromReport()" value="7 клас" 
+                                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Як ти оцінюєш своє розуміння теми після уроку?</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="mood-selector">
+                            <button type="button" onclick="selectConfidence('Чудово! Усе зрозуміло, можу пояснити іншим')" class="conf-btn p-3 rounded-xl border-2 border-slate-200 text-left text-xs font-semibold hover:border-indigo-400 transition-all">
+                                Чудово! Усе зрозуміло, можу пояснити іншим
+                            </button>
+                            <button type="button" onclick="selectConfidence('Добре, але варто ще повторити деякі терміни')" class="conf-btn p-3 rounded-xl border-2 border-slate-200 text-left text-xs font-semibold hover:border-indigo-400 transition-all">
+                                Добре, але варто ще повторити деякі терміни
+                            </button>
+                            <button type="button" onclick="selectConfidence('Було складно, потрібна консультація вчителя')" class="conf-btn p-3 rounded-xl border-2 border-slate-200 text-left text-xs font-semibold hover:border-indigo-400 transition-all">
+                                Було складно, потрібна консультація вчителя
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="reflection-text" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+                            Що нового ти дізнався/дізналася? (1–2 речення для звіту)
+                        </label>
+                        <textarea id="reflection-text" rows="3" oninput="updateReportPreview()" 
+                            placeholder="Наприклад: Я зрозумів, що драйвер — це програма-перекладач між операційною системою та пристроями, а утиліти допомагають обслуговувати комп'ютер."
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+                    </div>
+                </div>
+
+                <!-- Кнопка завантаження PDF -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-indigo-50 border border-indigo-200 p-5 rounded-2xl mb-6">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                            <i data-lucide="file-check" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-900 text-sm">Крок 2. Завантаж файл для Google Клас</div>
+                            <div class="text-xs text-slate-600">Згенерується охайний PDF-документ із усіма твоїми балами.</div>
+                        </div>
+                    </div>
+                    <button onclick="downloadPDF()" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-200 transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-4 h-4"></i> Завантажити звіт у PDF
+                    </button>
+                </div>
+
+                <!-- Попередній перегляд документа, який піде в PDF -->
+                <div class="border border-slate-300 rounded-2xl overflow-hidden shadow-md bg-white">
+                    <div class="bg-slate-100 px-4 py-2 border-b border-slate-200 text-xs font-semibold text-slate-500 flex justify-between">
+                        <span>Попередній перегляд PDF-документа</span>
+                        <span>Формат A4</span>
+                    </div>
+                    
+                    <div id="pdf-report-template" class="p-6 sm:p-10 text-slate-900">
+                        <!-- Шапка звіту -->
+                        <div class="border-b-2 border-indigo-600 pb-4 mb-6 flex justify-between items-start">
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider text-indigo-600">Інформатика • 7 клас</div>
+                                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Звіт про виконання інтерактивного модуля</h1>
+                                <p class="text-sm text-slate-600 mt-0.5">Тема: «Програмне забезпечення: операційна система, утиліти та драйвери»</p>
+                            </div>
+                            <div class="text-right text-xs text-slate-500">
+                                <div>Дата виконання:</div>
+                                <div class="font-bold text-slate-800" id="pdf-date">--.--.----</div>
+                            </div>
+                        </div>
+
+                        <!-- Дані учня -->
+                        <div class="bg-slate-50 rounded-xl p-4 mb-6 border border-slate-200 grid grid-cols-2 gap-4">
+                            <div>
+                                <span class="text-xs text-slate-500 block">Учень / Учениця:</span>
+                                <span class="font-bold text-base text-slate-900" id="pdf-student-name">Не вказано</span>
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-500 block">Клас:</span>
+                                <span class="font-bold text-base text-slate-900" id="pdf-student-class">7 клас</span>
+                            </div>
+                        </div>
+
+                        <!-- Таблиця результатів -->
+                        <h3 class="font-bold text-sm uppercase tracking-wider text-slate-700 mb-3">Результати навчальної діяльності</h3>
+                        <table class="w-full text-sm border-collapse border border-slate-300 mb-6">
+                            <thead>
+                                <tr class="bg-indigo-50 text-slate-800">
+                                    <th class="border border-slate-300 px-3 py-2 text-left">Етап роботи</th>
+                                    <th class="border border-slate-300 px-3 py-2 text-center">Результат</th>
+                                    <th class="border border-slate-300 px-3 py-2 text-center">Статус</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="border border-slate-300 px-3 py-2">Практикум №1: Класифікація ПЗ</td>
+                                    <td class="border border-slate-300 px-3 py-2 text-center font-bold" id="pdf-t1-res">0 / 8</td>
+                                    <td class="border border-slate-300 px-3 py-2 text-center" id="pdf-t1-status">Не завершено</td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-300 px-3 py-2">Практикум №2: Системний адміністратор</td>
+                                    <td class="border border-slate-300 px-3 py-2 text-center font-bold" id="pdf-t2-res">0 / 4</td>
+                                    <td class="border border-slate-300 px-3 py-2 text-center" id="pdf-t2-status">Не завершено</td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-300 px-3 py-2">Навчальна гра «Живий комп'ютер»</td>
+                                    <td class="border border-slate-300 px-3 py-2 text-center font-bold" id="pdf-game-res">0 / 3 рівнів</td>
+                                    <td class="border border-slate-300 px-3 py-2 text-center" id="pdf-game-status">Не завершено</td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-300 px-3 py-2">Підсумковий тест для самоперевірки</td>
+                                    <td class="border border-slate-300 px-3 py-2 text-center font-bold" id="pdf-quiz-res">0 / 8</td>
+                                    <td class="border border-slate-300 px-3 py-2 text-center" id="pdf-quiz-status">Не складено</td>
+                                </tr>
+                                <tr class="bg-slate-100 font-bold">
+                                    <td class="border border-slate-300 px-3 py-2.5">ЗАГАЛЬНИЙ БАЛ (орієнтовна оцінка за 12-бальною шкалою)</td>
+                                    <td class="border border-slate-300 px-3 py-2.5 text-center text-indigo-700 text-base" id="pdf-total-grade">1 / 12 балів</td>
+                                    <td class="border border-slate-300 px-3 py-2.5 text-center" id="pdf-total-percent">0%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Блок саморефлексії у PDF -->
+                        <h3 class="font-bold text-sm uppercase tracking-wider text-slate-700 mb-2">Саморефлексія учня</h3>
+                        <div class="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 text-sm">
+                            <div>
+                                <span class="font-semibold text-slate-700">Рівень розуміння теми: </span>
+                                <span id="pdf-confidence" class="text-slate-900">Не обрано</span>
+                            </div>
+                            <div>
+                                <span class="font-semibold text-slate-700">Висновки учня: </span>
+                                <p id="pdf-reflection" class="text-slate-800 italic mt-1">Учень ще не додав текстовий коментар.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Футер -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-12">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div>Інтерактивний навчальний ресурс з інформатики для 7 класу</div>
+            <div>Створено на основі термінологічного словника «Програмна складова інформаційної системи»</div>
+        </div>
+    </footer>
+
+    <!-- ================= JAVASCRIPT ЛОГІКА ================= -->
+    <script>
+        // --- 1. БАЗА ДАНИХ (З ТЕРМІНОЛОГІЧНОГО СЛОВНИКА) ---
+        const layersData = [
+            {
+                title: "Рівень 1: Користувач",
+                badge: "Ініціатор дій",
+                color: "indigo",
+                desc: "Людина, яка працює за комп'ютером. Користувач формулює мету (наприклад, «надрукувати реферат» або «послухати музику») та взаємодіє з програмами через інтерфейс (вікна, кнопки, меню).",
+                rule: "Користувач не керує процесором чи принтером напряму — він віддає команди прикладним програмам."
+            },
+            {
+                title: "Рівень 2: Прикладне ПЗ та Системи програмування",
+                badge: "Інструменти для задач",
+                color: "emerald",
+                desc: "Прикладні програми (Word, Paint, Браузер, Медіаплеєр) вирішують конкретні завдання людини. Системи програмування (Scratch, Python) дозволяють створювати нові програми.",
+                rule: "Прикладна програма не знає, як влаштований конкретний принтер, тому вона звертається по допомогу до Операційної системи."
+            },
+            {
+                title: "Рівень 3: Системне ПЗ — Операційна система та Утиліти",
+                badge: "Головний координатор",
+                color: "amber",
+                desc: "Операційна система (Windows, Linux, Android) розподіляє пам'ять, керує файлами та координує всі процеси. Утиліти (Антивірус, Архіватор, Очищення диска) обслуговують та захищають систему.",
+                rule: "ОС приймає запити від прикладних програм і вирішує, якому драйверу передати завдання."
+            },
+            {
+                title: "Рівень 4: Системне ПЗ — Драйвери",
+                badge: "Програми-перекладачі",
+                color: "purple",
+                desc: "Спеціалізовані системні програми, які перекладають загальні команди операційної системи на унікальну «мову» конкретного пристрою (принтера, відеокарти, звукової карти).",
+                rule: "Без драйвера операційна система не зможе коректно розпізнати пристрій або використати всі його можливості."
+            },
+            {
+                title: "Рівень 5: Апаратне забезпечення («Залізо»)",
+                badge: "Фізичні пристрої",
+                color: "slate",
+                desc: "Фізичні складові комп'ютера: процесор, оперативна пам'ять, монітор, принтер, динаміки, клавіатура. Вони виконують фінальну фізичну дію (друкують на папері, виводять звук чи зображення).",
+                rule: "Без програмного забезпечення «залізо» — це просто набір мікросхем, який не може працювати."
+            }
+        ];
+
+        const glossaryTerms = [
+            { cat: "general", catName: "1. Загальні поняття", term: "Інформаційна система", def: "Сукупність апаратних (технічних) та програмних засобів, які працюють разом для збирання, обробки, зберігання та передачі інформації." },
+            { cat: "general", catName: "1. Загальні поняття", term: "Програмне забезпечення (ПЗ)", def: "Повний набір програм, процедур та документації, необхідних для функціонування інформаційної системи. Без ПЗ комп’ютер («залізо») є недієздатним." },
+            { cat: "system", catName: "2. Системне ПЗ", term: "Операційна система (ОС)", def: "Головний набір програм, який завантажується при ввімкненні комп'ютера. Координує роботу пристроїв, запускає прикладні програми та створює інтерфейс (Windows, Linux, macOS, Android)." },
+            { cat: "system", catName: "2. Системне ПЗ", term: "Інтерфейс", def: "Сукупність засобів і правил, за якими користувач взаємодіє з програмою або комп'ютером (вікна, кнопки, значки, меню)." },
+            { cat: "system", catName: "2. Системне ПЗ", term: "Драйвер", def: "Спеціалізована програма-«перекладач» між операційною системою та конкретним апаратним пристроєм (принтером, відеокартою, звуковою картою)." },
+            { cat: "system", catName: "2. Системне ПЗ", term: "Утиліти", def: "Допоміжні системні програми, призначені для обслуговування комп'ютера, налаштування параметрів ОС та захисту системи." },
+            { cat: "system", catName: "2. Системне ПЗ", term: "Антивірус (утиліта)", def: "Програма для виявлення, видалення та захисту комп'ютера від комп'ютерних вірусів та іншого шкідливого ПЗ." },
+            { cat: "system", catName: "2. Системне ПЗ", term: "Архіватор (утиліта)", def: "Програма для стиснення файлів з метою зменшення їхнього розміру для економії місця на диску або зручності передачі (наприклад, ZIP)." },
+            { cat: "system", catName: "2. Системне ПЗ", term: "Очищення диска (утиліта)", def: "Утиліта для видалення тимчасових та непотрібних файлів, які засмічують пам'ять системи." },
+            { cat: "app", catName: "3. Прикладне ПЗ", term: "Прикладна програма (застосунок)", def: "Програма, призначена для виконання конкретних завдань користувача (навчання, робота, творчість, розваги)." },
+            { cat: "app", catName: "3. Прикладне ПЗ", term: "Текстовий редактор / процесор", def: "Прикладна програма для створення, редагування та форматування текстових документів (Word, Google Документи)." },
+            { cat: "app", catName: "3. Прикладне ПЗ", term: "Графічний редактор", def: "Прикладна програма для створення та обробки зображень, малюнків, фотографій (Paint, Photoshop)." },
+            { cat: "app", catName: "3. Прикладне ПЗ", term: "Медіаплеєр та Браузер", def: "Медіаплеєр відтворює аудіо та відео (VLC), а браузер дозволяє переглядати вебсторінки в інтернеті (Chrome, Firefox)." },
+            { cat: "dev", catName: "4. Системи програмування", term: "Мова програмування", def: "Штучна мова зі своїми словами та правилами, яка використовується для написання комп'ютерних програм (Python, Scratch, C++)." },
+            { cat: "dev", catName: "4. Системи програмування", term: "Середовище програмування", def: "Комплексна програма, яка надає програмісту інструменти для написання коду, перевірки на помилки та запуску програми." }
+        ];
+
+        // Дані для Практикуму 1
+        const task1Items = [
+            { id: 't1_1', name: 'Windows 11 / Linux', cat: 'system' },
+            { id: 't1_2', name: 'Драйвер відеокарти', cat: 'system' },
+            { id: 't1_3', name: 'Антивірус', cat: 'system' },
+            { id: 't1_4', name: 'Архіватор ZIP', cat: 'system' },
+            { id: 't1_5', name: 'Текстовий процесор Word', cat: 'app' },
+            { id: 't1_6', name: 'Графічний редактор Paint', cat: 'app' },
+            { id: 't1_7', name: 'Середовище Scratch', cat: 'dev' },
+            { id: 't1_8', name: 'Python IDLE', cat: 'dev' }
+        ];
+
+        // Дані для Практикуму 2
+        const task2Situations = [
+            {
+                id: 's1',
+                problem: 'Ви купили новий принтер, підключили кабель, але операційна система його не розпізнає і не може надрукувати документ.',
+                options: ['Архіватор', 'Драйвер принтера', 'Графічний редактор'],
+                correct: 1
+            },
+            {
+                id: 's2',
+                problem: 'Потрібно надіслати електронною поштою 15 великих фотографій одним компактним файлом меншого розміру.',
+                options: ['Архіватор', 'Драйвер звукової карти', 'Браузер'],
+                correct: 0
+            },
+            {
+                id: 's3',
+                problem: 'Після завантаження файлу з невідомого сайту комп’ютер почав працювати повільно, з’явилися підозрілі вікна.',
+                options: ['Медіаплеєр', 'Очищення диска', 'Антивірус'],
+                correct: 2
+            },
+            {
+                id: 's4',
+                problem: 'На системному диску закінчується вільне місце через накопичення старих тимчасових чернеток та кешу.',
+                options: ['Програма очищення диска', 'Середовище програмування', 'Драйвер монітора'],
+                correct: 0
+            }
+        ];
+
+        // Дані для гри «Живий комп'ютер»
+        const gameLevels = [
+            {
+                mission: "Написати вітальний лист другу та роздрукувати його на папері.",
+                hint: "Подумай: хто приймає текст, хто координує пам'ять, хто перекладає для друку і хто друкує?",
+                correctChain: ["Користувач", "Текстовий редактор (Word)", "Операційна система (ОС)", "Драйвер принтера", "Принтер (Залізо)"]
+            },
+            {
+                mission: "Намалювати емблему 7 класу та вивести її зображення на екран монітора.",
+                hint: "Потрібна програма для малювання, координатор системи, перекладач графіки та екран.",
+                correctChain: ["Користувач", "Графічний редактор (Paint)", "Операційна система (ОС)", "Драйвер відеокарти", "Монітор (Залізо)"]
+            },
+            {
+                mission: "Увімкнути шкільний дзвінок, щоб звук пролунав із колонок.",
+                hint: "Відтвори аудіофайл через плеєр, передай ОС, переклади звуковий сигнал для динаміків.",
+                correctChain: ["Користувач", "Медіаплеєр", "Операційна система (ОС)", "Драйвер звукової карти", "Динаміки (Залізо)"]
+            }
+        ];
+
+        const allGameModules = [
+            "Користувач",
+            "Текстовий редактор (Word)",
+            "Графічний редактор (Paint)",
+            "Медіаплеєр",
+            "Операційна система (ОС)",
+            "Драйвер принтера",
+            "Драйвер відеокарти",
+            "Драйвер звукової карти",
+            "Принтер (Залізо)",
+            "Монітор (Залізо)",
+            "Динаміки (Залізо)"
+        ];
+
+        // Питання підсумкового тесту (8 питань)
+        const quizQuestions = [
+            {
+                q: "1. Що є головним координатором комп'ютера, який завантажується при його ввімкненні та розподіляє пам'ять між програмами?",
+                options: ["Графічний редактор", "Операційна система (ОС)", "Драйвер принтера", "Архіватор"],
+                correct: 1
+            },
+            {
+                q: "2. Яку роль виконує драйвер у комп'ютерній системі?",
+                options: [
+                    "Захищає комп'ютер від вірусів",
+                    "Стискає файли у ZIP-архів",
+                    "Виступає «перекладачем» між операційною системою та конкретним пристроєм",
+                    "Створює текстові документи"
+                ],
+                correct: 2
+            },
+            {
+                q: "3. До якої категорії програмного забезпечення належать антивіруси, архіватори та програми очищення диска?",
+                options: ["Утиліти (системне ПЗ)", "Системи програмування", "Прикладне ПЗ", "Апаратне забезпечення"],
+                correct: 0
+            },
+            {
+                q: "4. Що відбудеться, якщо в комп'ютері відсутній або пошкоджений драйвер принтера?",
+                options: [
+                    "Комп'ютер взагалі не ввімкнеться",
+                    "Операційна система не зможе коректно передати документ на друк",
+                    "Зникне доступ до інтернету",
+                    "Видаляться всі текстові файли"
+                ],
+                correct: 1
+            },
+            {
+                q: "5. Обери правильну ієрархію взаємодії під час друку малюнка:",
+                options: [
+                    "Користувач → Принтер → Paint → ОС",
+                    "Користувач → Paint → Драйвер → ОС → Принтер",
+                    "Користувач → Paint → Операційна система → Драйвер принтера → Принтер",
+                    "ОС → Користувач → Paint → Принтер"
+                ],
+                correct: 2
+            },
+            {
+                q: "6. До якої групи належать Scratch та Python?",
+                options: ["Утиліти обслуговування", "Системи програмування", "Операційні системи", "Драйвери пристроїв"],
+                correct: 1
+            },
+            {
+                q: "7. Як називається сукупність засобів і правил (вікна, кнопки, меню), за допомогою яких людина взаємодіє з програмою?",
+                options: ["Інтерфейс", "Архіватор", "Процесор", "Шкідливе ПЗ"],
+                correct: 0
+            },
+            {
+                q: "8. Яка програма належить до прикладного програмного забезпечення?",
+                options: ["Linux", "Драйвер звукової карти", "Текстовий процесор Word", "Програма очищення диска"],
+                correct: 2
+            }
+        ];
+
+        // --- 2. СТАН ДОДАТКУ ---
+        let state = {
+            studentName: "",
+            studentClass: "7 клас",
+            selectedTask1Card: null,
+            task1Placed: {}, // id -> bucket
+            task2Solved: {}, // id -> true
+            gameLevel: 0,
+            gameChain: [],
+            gameCompletedLevels: 0,
+            gameScore: 0,
+            quizAnswers: {},
+            quizScore: null,
+            confidence: "",
+            reflection: ""
+        };
+
+        // --- 3. ІНІЦІАЛІЗАЦІЯ ---
+        window.onload = function() {
+            lucide.createIcons();
+            showLayerInfo(0);
+            renderGlossary('all', '');
+            initTask1();
+            initTask2();
+            initGameLevel(0);
+            renderQuiz();
+            
+            // Встановлення поточної дати у звіт
+            const today = new Date();
+            document.getElementById('pdf-date').textContent = today.toLocaleDateString('uk-UA');
+            updateProgressAndReport();
+        };
+
+        // --- 4. НАВІГАЦІЯ ТА СПОВІЩЕННЯ ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('bg-indigo-50', 'text-indigo-700', 'font-semibold');
+                    btn.classList.remove('text-slate-600', 'font-medium');
+                } else {
+                    btn.classList.remove('bg-indigo-50', 'text-indigo-700', 'font-semibold');
+                    btn.classList.add('text-slate-600', 'font-medium');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (tabId === 'report') {
+                updateProgressAndReport();
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl text-sm font-medium flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // --- 5. ТЕОРІЯ ТА СЛОВНИК ---
+        function showLayerInfo(idx) {
+            const data = layersData[idx];
+            document.querySelectorAll('.layer-btn').forEach((btn, i) => {
+                if (i === idx) {
+                    btn.classList.add('border-indigo-600', 'bg-indigo-50');
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                } else {
+                    btn.classList.remove('border-indigo-600', 'bg-indigo-50');
+                    btn.classList.add('border-slate-200', 'bg-white');
+                }
+            });
+
+            const box = document.getElementById('layer-detail-box');
+            box.innerHTML = `
+                <div>
+                    <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold mb-3">${data.badge}</span>
+                    <h4 class="text-xl font-extrabold text-slate-900 mb-3">${data.title}</h4>
+                    <p class="text-sm text-slate-700 leading-relaxed mb-4">${data.desc}</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
+                    <strong>Важливе правило:</strong> ${data.rule}
+                </div>
+            `;
+        }
+
+        let currentGlossaryCat = 'all';
+        function setGlossaryCat(cat) {
+            currentGlossaryCat = cat;
+            document.querySelectorAll('.g-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-600');
+            });
+            event.target.classList.remove('bg-slate-100', 'text-slate-600');
+            event.target.classList.add('bg-indigo-600', 'text-white');
+            filterGlossary();
+        }
+
+        function filterGlossary() {
+            const query = document.getElementById('glossary-search').value.toLowerCase().trim();
+            renderGlossary(currentGlossaryCat, query);
+        }
+
+        function renderGlossary(cat, query) {
+            const list = document.getElementById('glossary-list');
+            const filtered = glossaryTerms.filter(item => {
+                const matchCat = cat === 'all' || item.cat === cat;
+                const matchText = item.term.toLowerCase().includes(query) || item.def.toLowerCase().includes(query);
+                return matchCat && matchText;
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="col-span-2 text-center py-8 text-slate-400 text-sm">Термінів за вашим запитом не знайдено.</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(item => `
+                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-indigo-300 transition-all">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 mb-1">${item.catName}</div>
+                    <h4 class="font-bold text-slate-900 text-base mb-1.5">${item.term}</h4>
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${item.def}</p>
+                </div>
+            `).join('');
+        }
+
+        // --- 6. ПРАКТИКУМ (ЗАВДАННЯ 1 ТА 2) ---
+        function initTask1() {
+            const pool = document.getElementById('task1-pool');
+            pool.innerHTML = '';
+            document.getElementById('bucket-system').innerHTML = '';
+            document.getElementById('bucket-app').innerHTML = '';
+            document.getElementById('bucket-dev').innerHTML = '';
+
+            task1Items.forEach(item => {
+                if (!state.task1Placed[item.id]) {
+                    const btn = document.createElement('button');
+                    btn.id = 'card-' + item.id;
+                    btn.textContent = item.name;
+                    btn.className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all ${
+                        state.selectedTask1Card === item.id 
+                        ? 'bg-indigo-600 text-white border-indigo-600 scale-105 shadow-md' 
+                        : 'bg-white text-slate-800 border-slate-300 hover:border-indigo-400'
+                    }`;
+                    btn.onclick = (e) => {
+                        e.stopPropagation();
+                        selectTask1Card(item.id);
+                    };
+                    pool.appendChild(btn);
+                } else {
+                    const bucketEl = document.getElementById('bucket-' + state.task1Placed[item.id]);
+                    const tag = document.createElement('span');
+                    tag.className = 'px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-800 shadow-sm flex items-center gap-1.5';
+                    tag.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> ${item.name}`;
+                    bucketEl.appendChild(tag);
+                }
+            });
+
+            if (pool.children.length === 0) {
+                pool.innerHTML = `<span class="text-xs font-semibold text-emerald-600">Чудово! Усі програми правильно розподілено за категоріями.</span>`;
+            }
+
+            const count = Object.keys(state.task1Placed).length;
+            document.getElementById('task1-score-badge').textContent = `Виконано: ${count} / 8`;
+            updateProgressAndReport();
+        }
+
+        function selectTask1Card(id) {
+            state.selectedTask1Card = (state.selectedTask1Card === id) ? null : id;
+            initTask1();
+        }
+
+        function placeInBucket(bucketCat) {
+            if (!state.selectedTask1Card) {
+                showToast('Спочатку натисни на картку програми зверху!', 'info');
+                return;
+            }
+            const item = task1Items.find(x => x.id === state.selectedTask1Card);
+            if (item.cat === bucketCat) {
+                state.task1Placed[item.id] = bucketCat;
+                state.selectedTask1Card = null;
+                showToast(`Правильно! «${item.name}» належить до цієї групи.`, 'success');
+                initTask1();
+            } else {
+                showToast(`Помилка! Подумай ще раз, до якого виду ПЗ належить «${item.name}».`, 'error');
+            }
+        }
+
+        function resetTask1() {
+            state.task1Placed = {};
+            state.selectedTask1Card = null;
+            initTask1();
+        }
+
+        function initTask2() {
+            const container = document.getElementById('task2-container');
+            container.innerHTML = task2Situations.map((sit, idx) => {
+                const isSolved = state.task2Solved[sit.id];
+                return `
+                    <div class="p-4 rounded-2xl border ${isSolved ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/50'}">
+                        <div class="text-xs font-bold text-slate-400 uppercase mb-1">Ситуація №${idx + 1}</div>
+                        <p class="text-sm font-medium text-slate-800 mb-3">${sit.problem}</p>
+                        <div class="flex flex-wrap gap-2">
+                            ${sit.options.map((opt, optIdx) => {
+                                let btnClass = 'bg-white border-slate-300 text-slate-700 hover:border-indigo-500';
+                                if (isSolved && optIdx === sit.correct) {
+                                    btnClass = 'bg-emerald-600 border-emerald-600 text-white font-bold';
+                                }
+                                return `<button onclick="checkTask2('${sit.id}', ${optIdx})" class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all ${btnClass}">${opt}</button>`;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const solvedCount = Object.keys(state.task2Solved).length;
+            document.getElementById('task2-score-badge').textContent = `Вирішено: ${solvedCount} / 4`;
+            updateProgressAndReport();
+        }
+
+        function checkTask2(sitId, optIdx) {
+            const sit = task2Situations.find(s => s.id === sitId);
+            if (optIdx === sit.correct) {
+                state.task2Solved[sitId] = true;
+                showToast('Вірне рішення системного адміністратора!', 'success');
+                initTask2();
+            } else {
+                showToast('Цей інструмент тут не допоможе. Спробуй інший!', 'error');
+            }
+        }
+
+        // --- 7. НАВЧАЛЬНА ГРА «ЖИВИЙ КОМП'ЮТЕР» ---
+        function initGameLevel(levelIdx) {
+            state.gameLevel = levelIdx;
+            state.gameChain = [];
+            const lvl = gameLevels[levelIdx];
+            
+            document.getElementById('game-level-num').textContent = levelIdx + 1;
+            document.getElementById('game-mission-text').textContent = lvl.mission;
+            document.getElementById('game-mission-hint').textContent = "Підказка: " + lvl.hint;
+            
+            renderGameBoard();
+        }
+
+        function renderGameBoard() {
+            const slotsContainer = document.getElementById('game-chain-slots');
+            slotsContainer.innerHTML = '';
+            
+            for (let i = 0; i < 5; i++) {
+                const val = state.gameChain[i];
+                const slot = document.createElement('div');
+                if (val) {
+                    slot.className = "p-3 rounded-xl bg-indigo-600 border border-indigo-400 text-white text-xs font-bold flex items-center justify-between gap-1 shadow-md";
+                    slot.innerHTML = `<span>${i + 1}. ${val}</span>`;
+                } else {
+                    slot.className = "p-3 rounded-xl bg-white/5 border border-dashed border-white/25 text-slate-400 text-xs flex items-center justify-center min-h-[48px]";
+                    slot.textContent = `Крок ${i + 1}`;
+                }
+                slotsContainer.appendChild(slot);
+            }
+
+            const pool = document.getElementById('game-modules-pool');
+            pool.innerHTML = allGameModules.map(mod => {
+                const used = state.gameChain.includes(mod);
+                return `
+                    <button onclick="addGameModule('${mod}')" ${used ? 'disabled' : ''} 
+                        class="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                            used 
+                            ? 'bg-white/5 text-slate-500 cursor-not-allowed border border-white/10' 
+                            : 'bg-white text-slate-900 hover:bg-amber-300 shadow-sm'
+                        }">
+                        ${mod}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function addGameModule(modName) {
+            if (state.gameChain.length >= 5) {
+                showToast('Усі 5 кроків уже заповнено! Натисни «Запустити процес!»', 'info');
+                return;
+            }
+            state.gameChain.push(modName);
+            renderGameBoard();
+        }
+
+        function clearGameChain() {
+            state.gameChain = [];
+            renderGameBoard();
+        }
+
+        function checkGameChain() {
+            if (state.gameChain.length < 5) {
+                showToast('Заповни всі 5 кроків ланцюжка!', 'error');
+                return;
+            }
+
+            const correct = gameLevels[state.gameLevel].correctChain;
+            let isCorrect = true;
+            for (let i = 0; i < 5; i++) {
+                if (state.gameChain[i] !== correct[i]) {
+                    isCorrect = false;
+                    break;
+                }
+            }
+
+            if (isCorrect) {
+                if (state.gameCompletedLevels <= state.gameLevel) {
+                    state.gameCompletedLevels = state.gameLevel + 1;
+                    state.gameScore += 100;
+                    document.getElementById('game-score').textContent = state.gameScore;
+                }
+                showToast('Блискуче! Сигнал пройшов усі рівні без помилок!', 'success');
+                updateProgressAndReport();
+
+                if (state.gameLevel < gameLevels.length - 1) {
+                    setTimeout(() => {
+                        initGameLevel(state.gameLevel + 1);
+                    }, 1200);
+                } else {
+                    document.getElementById('game-mission-text').textContent = "Вітаємо! Ти пройшов усі 3 рівні симулятора «Живий комп'ютер»!";
+                    document.getElementById('game-mission-hint').textContent = "Можеш переходити до підсумкового тесту.";
+                }
+            } else {
+                showToast('Збій у системі! Перевір порядок рівнів (Користувач → Програма → ОС → Драйвер → Залізо).', 'error');
+            }
+        }
+
+        // --- 8. ПІДСУМКОВИЙ ТЕСТ ---
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = quizQuestions.map((item, qIdx) => `
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm" id="q-block-${qIdx}">
+                    <h4 class="font-bold text-slate-900 text-sm sm:text-base mb-3">${item.q}</h4>
+                    <div class="space-y-2">
+                        ${item.options.map((opt, oIdx) => `
+                            <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition-all">
+                                <input type="radio" name="quiz_q_${qIdx}" value="${oIdx}" onchange="selectQuizAnswer(${qIdx}, ${oIdx})" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500">
+                                <span class="text-xs sm:text-sm text-slate-700">${opt}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectQuizAnswer(qIdx, oIdx) {
+            state.quizAnswers[qIdx] = oIdx;
+        }
+
+        function submitQuiz() {
+            if (Object.keys(state.quizAnswers).length < quizQuestions.length) {
+                showToast('Дай відповідь на всі 8 запитань тесту!', 'error');
+                return;
+            }
+
+            let score = 0;
+            quizQuestions.forEach((item, idx) => {
+                const block = document.getElementById(`q-block-${idx}`);
+                const userAns = state.quizAnswers[idx];
+                block.classList.remove('border-slate-200', 'border-emerald-400', 'border-rose-400');
+                
+                if (userAns === item.correct) {
+                    score++;
+                    block.classList.add('border-emerald-400', 'bg-emerald-50/20');
+                } else {
+                    block.classList.add('border-rose-400', 'bg-rose-50/20');
+                }
+            });
+
+            state.quizScore = score;
+            document.getElementById('quiz-result-display').textContent = `${score} з ${quizQuestions.length} правильних відповідей`;
+            document.getElementById('go-to-report-btn').classList.remove('hidden');
+            showToast(`Тест перевірено! Твій результат: ${score} з 8.`, 'success');
+            updateProgressAndReport();
+        }
+
+        // --- 9. РЕФЛЕКСІЯ, ПРОГРЕС ТА ГЕНЕРАЦІЯ PDF ---
+        function saveStudentInfo() {
+            state.studentName = document.getElementById('student-name-input').value.trim();
+            state.studentClass = document.getElementById('student-class-input').value.trim() || "7 клас";
+            document.getElementById('report-name-input').value = state.studentName;
+            document.getElementById('report-class-input').value = state.studentClass;
+            updateProgressAndReport();
+        }
+
+        function syncNameFromReport() {
+            state.studentName = document.getElementById('report-name-input').value.trim();
+            state.studentClass = document.getElementById('report-class-input').value.trim() || "7 клас";
+            document.getElementById('student-name-input').value = state.studentName;
+            document.getElementById('student-class-input').value = state.studentClass;
+            updateProgressAndReport();
+        }
+
+        function selectConfidence(text) {
+            state.confidence = text;
+            document.querySelectorAll('.conf-btn').forEach(btn => {
+                if (btn.textContent.trim() === text) {
+                    btn.classList.add('border-indigo-600', 'bg-indigo-50', 'text-indigo-800');
+                    btn.classList.remove('border-slate-200');
+                } else {
+                    btn.classList.remove('border-indigo-600', 'bg-indigo-50', 'text-indigo-800');
+                    btn.classList.add('border-slate-200');
+                }
+            });
+            updateProgressAndReport();
+        }
+
+        function updateReportPreview() {
+            state.reflection = document.getElementById('reflection-text').value.trim();
+            updateProgressAndReport();
+        }
+
+        function updateProgressAndReport() {
+            const t1Count = Object.keys(state.task1Placed).length; // max 8
+            const t2Count = Object.keys(state.task2Solved).length; // max 4
+            const gameCount = state.gameCompletedLevels; // max 3
+            const quizCount = state.quizScore !== null ? state.quizScore : 0; // max 8
+
+            // Індикатори у меню
+            if (t1Count === 8 && t2Count === 4) document.getElementById('badge-practice').classList.remove('hidden');
+            if (gameCount === 3) document.getElementById('badge-game').classList.remove('hidden');
+            if (state.quizScore !== null) document.getElementById('badge-test').classList.remove('hidden');
+
+            // Загальний відсоток виконання (сума 23 бали)
+            const totalEarned = t1Count + t2Count + gameCount + quizCount;
+            const maxPoints = 8 + 4 + 3 + 8; // 23
+            const percent = Math.round((totalEarned / maxPoints) * 100);
+            const grade12 = Math.max(1, Math.round((totalEarned / maxPoints) * 12));
+
+            document.getElementById('header-progress-text').textContent = `${percent}% виконано`;
+            document.getElementById('header-progress-bar').style.width = `${percent}%`;
+
+            // Оновлення полів PDF-шаблону
+            document.getElementById('pdf-student-name').textContent = state.studentName || "Не вказано";
+            document.getElementById('pdf-student-class').textContent = state.studentClass || "7 клас";
+
+            document.getElementById('pdf-t1-res').textContent = `${t1Count} / 8`;
+            document.getElementById('pdf-t1-status').textContent = t1Count === 8 ? "Виконано" : "У процесі";
+
+            document.getElementById('pdf-t2-res').textContent = `${t2Count} / 4`;
+            document.getElementById('pdf-t2-status').textContent = t2Count === 4 ? "Виконано" : "У процесі";
+
+            document.getElementById('pdf-game-res').textContent = `${gameCount} / 3 рівнів`;
+            document.getElementById('pdf-game-status').textContent = gameCount === 3 ? "Пройдено" : "У процесі";
+
+            document.getElementById('pdf-quiz-res').textContent = state.quizScore !== null ? `${quizCount} / 8` : "Не складено";
+            document.getElementById('pdf-quiz-status').textContent = state.quizScore !== null ? "Перевірено" : "Очікує";
+
+            document.getElementById('pdf-total-grade').textContent = `${grade12} / 12 балів`;
+            document.getElementById('pdf-total-percent').textContent = `${percent}%`;
+
+            document.getElementById('pdf-confidence').textContent = state.confidence || "Не обрано";
+            document.getElementById('pdf-reflection').textContent = state.reflection || "Учень ще не додав текстовий коментар.";
+        }
+
+        function downloadPDF() {
+            if (!state.studentName) {
+                showToast('Будь ласка, введи своє прізвище та ім’я перед завантаженням PDF!', 'error');
+                document.getElementById('report-name-input').focus();
+                return;
+            }
+
+            updateProgressAndReport();
+            const element = document.getElementById('pdf-report-template');
+            const safeName = state.studentName.replace(/\s+/g, '_');
+            const opt = {
+                margin:       10,
+                filename:     `Звіт_ПЗ_${safeName}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            showToast('Формуємо PDF-файл для Google Класу...', 'info');
+            html2pdf().set(opt).from(element).save().then(() => {
+                showToast('PDF-звіт успішно завантажено!', 'success');
+            });
+        }
+    </script>
+</body>
+</html>
